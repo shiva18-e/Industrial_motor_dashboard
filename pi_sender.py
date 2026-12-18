@@ -6,10 +6,10 @@ IMPORTANT:
 This starter sends DEMO values. Replace read_sensors() with your
 actual DS18B20 / current / voltage / vibration sensor-reading code.
 """
-import time, random, requests
+import time, random, requests, os
 
-CLOUD_URL = "https://YOUR-APP-NAME.onrender.com"
-DEVICE_API_KEY = "PASTE_THE_DEVICE_API_KEY_FROM_RENDER"
+CLOUD_URL = "https://industrial-motor-dashboard.onrender.com"
+DEVICE_API_KEY = os.environ.get("DEVICE_API_KEY", "")
 
 def read_sensors():
     # DEMO DATA ONLY — replace these values with actual sensor readings.

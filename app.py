@@ -1,4 +1,6 @@
+
 import os, time, threading
+from supabase import create_client
 from collections import deque
 from functools import wraps
 from flask import Flask, request, jsonify, session, redirect, url_for, render_template_string
@@ -7,6 +9,10 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET", "change-this-secret-before-deploying")
 DASHBOARD_PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "change-me")
 DEVICE_API_KEY = os.environ.get("DEVICE_API_KEY", "change-device-key")
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+
 
 lock = threading.Lock()
 latest = {
@@ -139,9 +145,27 @@ def ingest():
         }
     except (TypeError, ValueError):
         return jsonify({"error": "Sensor values must be numeric"}), 400
+    if supabase is None:
+        return jsonify({"error": "Supabase not configured"}), 500
+
+    try:
+        db_data = {
+            "temperature": clean["temperature"],
+            "current": clean["current"],
+            "voltage": clean["voltage"],
+            "vibration": clean["vibration"],
+            "motor_on": clean["motor_on"]
+        }
+        supabase.table("sensor_readings").insert(db_data).execute()
+
+    except Exception as e:
+        print("Supabase insert error:", str(e))
+        return jsonify({"error": "Database storage failed"}), 500
+
     with lock:
         latest.update(clean)
         history.append(clean.copy())
+
     return jsonify({"ok": True})
 
 @app.route("/api/data")
